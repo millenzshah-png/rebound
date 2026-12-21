@@ -1,0 +1,815 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Rebound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300..600&display=swap">
+
+<style>
+/* ─── tokens: dark-first (asphalt) ─────────────────────────── */
+:root{
+  --ground:#14171A;
+  --ground-2:#191D21;
+  --panel:#1C2126;
+  --ink:#F0EFE9;
+  --ink-2:#A2ABB1;
+  --ink-3:#6E787E;
+  --rule:#282F35;
+  --rule-2:#39424A;
+  --court:#2F8F6F;
+  --court-soft:#2F8F6F26;
+  --signal:#E0812F;
+  --signal-soft:#E0812F1F;
+  --line:#F0EFE9;          /* court markings */
+  --fleck-a:#F0EFE9;
+  --fleck-b:#2F8F6F;
+  --fleck-c:#E0812F;
+  --fleck-alpha:0.20;
+  --shadow:0 1px 2px #00000040, 0 12px 32px #0000003D;
+
+  --measure:66ch;
+  --gutter:clamp(20px,5vw,64px);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --ground:#E7E9E4;
+    --ground-2:#DEE1DB;
+    --panel:#F3F4F0;
+    --ink:#15181A;
+    --ink-2:#4C555A;
+    --ink-3:#79838A;
+    --rule:#CDD2CB;
+    --rule-2:#B3BAB3;
+    --court:#1F6B52;
+    --court-soft:#1F6B5219;
+    --signal:#A9571A;
+    --signal-soft:#A9571A16;
+    --line:#15181A;
+    --fleck-a:#15181A;
+    --fleck-b:#1F6B52;
+    --fleck-c:#A9571A;
+    --fleck-alpha:0.16;
+    --shadow:0 1px 2px #15181A12, 0 12px 32px #15181A14;
+  }
+}
+:root[data-theme="light"]{
+  --ground:#E7E9E4;
+  --ground-2:#DEE1DB;
+  --panel:#F3F4F0;
+  --ink:#15181A;
+  --ink-2:#4C555A;
+  --ink-3:#79838A;
+  --rule:#CDD2CB;
+  --rule-2:#B3BAB3;
+  --court:#1F6B52;
+  --court-soft:#1F6B5219;
+  --signal:#A9571A;
+  --signal-soft:#A9571A16;
+  --line:#15181A;
+  --fleck-a:#15181A;
+  --fleck-b:#1F6B52;
+  --fleck-c:#A9571A;
+  --fleck-alpha:0.16;
+  --shadow:0 1px 2px #15181A12, 0 12px 32px #15181A14;
+}
+
+/* ─── base ─────────────────────────────────────────────────── */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:Newsreader,Georgia,"Times New Roman",serif;
+  font-optical-sizing:auto;
+  font-size:18px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.ui{
+  font-family:Archivo,"Helvetica Neue",Arial,sans-serif;
+  font-weight:800;
+  text-wrap:balance;
+  margin:0;
+}
+.mono,.anno,.stat-n,.dim{
+  font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-variant-numeric:tabular-nums;
+}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:2px}
+
+.wrap{max-width:1120px;margin:0 auto;padding-inline:var(--gutter)}
+
+/* section scaffolding — plat-drawing annotation rail */
+.sec{border-top:1px solid var(--rule);padding-block:clamp(48px,7vw,88px)}
+.sec-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,52px)}
+@media (min-width:880px){
+  .sec-grid{grid-template-columns:132px minmax(0,1fr)}
+}
+.anno{
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);font-weight:500;line-height:1.5;
+  display:flex;align-items:flex-start;gap:8px;
+}
+.anno::before{
+  content:"";flex:none;width:16px;height:1px;background:var(--rule-2);margin-top:8px;
+}
+@media (max-width:879px){.anno::before{display:none}}
+
+h2{
+  font-size:clamp(26px,3.4vw,38px);
+  font-variation-settings:"wdth" 112;
+  letter-spacing:-.008em;line-height:1.1;
+}
+h3{
+  font-size:17px;font-weight:700;font-variation-settings:"wdth" 108;
+  letter-spacing:.005em;line-height:1.3;
+}
+p{margin:0;max-width:var(--measure)}
+.lede{font-size:clamp(19px,2.1vw,22px);color:var(--ink-2);line-height:1.56}
+.stack{display:flex;flex-direction:column;gap:20px}
+.stack-s{display:flex;flex-direction:column;gap:12px}
+
+/* ─── hero ─────────────────────────────────────────────────── */
+.hero{position:relative;overflow:hidden;background:var(--ground)}
+#fleck{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-in{
+  position:relative;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  gap:clamp(32px,5vw,56px);
+  padding-block:clamp(52px,9vw,104px) clamp(48px,7vw,84px);
+  align-items:center;
+}
+@media (min-width:900px){
+  .hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}
+}
+.brand{
+  font-family:Archivo,sans-serif;font-weight:900;
+  font-variation-settings:"wdth" 122;
+  font-size:13px;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--court);margin-bottom:22px;
+}
+h1{
+  font-size:clamp(38px,6.6vw,74px);
+  font-variation-settings:"wdth" 118;
+  font-weight:900;line-height:.96;letter-spacing:-.022em;
+  margin-bottom:22px;
+}
+.hero p{font-size:clamp(18px,2vw,21px);color:var(--ink-2);max-width:44ch}
+.hero-meta{
+  margin-top:30px;display:flex;flex-wrap:wrap;gap:10px 26px;
+  font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);
+}
+.hero-meta b{color:var(--ink-2);font-weight:500}
+
+/* court plan drawing */
+.plan{width:100%;height:auto;display:block}
+.plan .surf{fill:var(--court-soft)}
+.plan .mark{fill:none;stroke:var(--line);stroke-width:.42;stroke-linecap:square}
+.plan .mark-2{fill:none;stroke:var(--line);stroke-width:.28;opacity:.62}
+.plan .rim{fill:none;stroke:var(--signal);stroke-width:.5}
+.plan .dimline{stroke:var(--rule-2);stroke-width:.22}
+.plan .dim{fill:var(--ink-3);font-size:2.5px;letter-spacing:.06em}
+.plan .dim-hi{fill:var(--court);font-size:2.9px;font-weight:600;letter-spacing:.1em}
+
+/* ─── problems ─────────────────────────────────────────────── */
+.probs{display:grid;gap:1px;background:var(--rule);border-block:1px solid var(--rule);margin-top:8px}
+@media (min-width:760px){.probs{grid-template-columns:repeat(3,1fr)}}
+.prob{background:var(--ground);padding:26px 24px 28px;display:flex;flex-direction:column;gap:10px}
+.prob .fig{
+  font-family:Archivo,sans-serif;font-weight:900;font-variation-settings:"wdth" 100;
+  font-size:clamp(30px,4vw,42px);line-height:1;letter-spacing:-.02em;color:var(--court);
+  font-variant-numeric:tabular-nums;
+}
+.prob .fig small{font-size:.45em;font-weight:700;letter-spacing:.02em}
+.prob p{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* ─── steps ────────────────────────────────────────────────── */
+.steps{display:grid;gap:0;margin-top:4px}
+.step{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;
+  padding:22px 0;border-bottom:1px solid var(--rule);align-items:start;
+}
+.step:first-child{border-top:1px solid var(--rule)}
+.step .n{
+  font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  color:var(--court);padding-top:3px;letter-spacing:.06em;
+}
+.step p{font-size:16px;color:var(--ink-2);margin-top:5px}
+.after{margin-top:24px;font-size:17px;color:var(--ink);max-width:52ch}
+.after b{color:var(--court);font-weight:inherit}
+
+/* ─── site ─────────────────────────────────────────────────── */
+.site-card{
+  background:var(--panel);border:1px solid var(--rule);
+  padding:clamp(24px,3.4vw,36px);box-shadow:var(--shadow);
+}
+.flag{
+  display:inline-flex;align-items:center;gap:9px;
+  background:var(--signal-soft);color:var(--signal);
+  border:1px solid var(--signal);padding:6px 11px;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px;
+}
+.flag .dot{width:6px;height:6px;background:var(--signal);flex:none}
+.stats{
+  display:grid;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);margin-top:28px;
+}
+@media (min-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:900px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--panel);padding:18px 18px 20px;display:flex;flex-direction:column;gap:6px}
+.stat-n{font-size:22px;font-weight:600;color:var(--ink);line-height:1.1}
+.stat-l{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-family:Archivo,sans-serif;font-weight:600}
+
+/* ─── build spec table ─────────────────────────────────────── */
+.spec-wrap{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--rule);font-size:15px}
+th{
+  font-family:Archivo,sans-serif;font-size:10.5px;font-weight:700;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);
+  border-bottom:1px solid var(--rule-2);
+}
+td:last-child{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  color:var(--ink);white-space:nowrap;
+}
+td:first-child{color:var(--ink-2)}
+
+/* ─── asks ─────────────────────────────────────────────────── */
+.asks{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:8px}
+@media (min-width:760px){.asks{grid-template-columns:repeat(3,1fr)}}
+.ask{background:var(--ground-2);padding:26px 24px 28px;display:flex;flex-direction:column;gap:11px}
+.ask .k{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--court);
+}
+.ask p{font-size:15.5px;color:var(--ink-2);line-height:1.55}
+
+/* ─── contact ──────────────────────────────────────────────── */
+.cta{
+  display:inline-flex;align-items:baseline;gap:12px;
+  font-family:Archivo,sans-serif;font-weight:800;font-variation-settings:"wdth" 112;
+  font-size:clamp(20px,2.8vw,28px);letter-spacing:-.01em;
+  color:var(--ink);text-decoration:none;
+  border-bottom:2px solid var(--court);padding-bottom:5px;
+  transition:color .18s ease,border-color .18s ease;
+  word-break:break-word;
+}
+.cta:hover{color:var(--court)}
+.cta .arw{font-size:.7em;color:var(--court);transition:transform .18s ease}
+.cta:hover .arw{transform:translateX(4px)}
+
+.who{display:grid;gap:clamp(20px,3vw,40px)}
+@media (min-width:760px){.who{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.status{
+  border-left:2px solid var(--court);padding:2px 0 2px 18px;
+  font-size:16px;color:var(--ink-2);max-width:46ch;
+}
+
+footer{border-top:1px solid var(--rule);padding-block:32px 44px}
+.foot{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between;align-items:baseline}
+.fine{font-size:12.5px;color:var(--ink-3);max-width:64ch;line-height:1.6}
+.fine + .fine{margin-top:9px}
+
+/* load-in */
+.rise{opacity:0;transform:translateY(10px);animation:rise .7s cubic-bezier(.22,.7,.3,1) forwards}
+.rise:nth-child(2){animation-delay:.07s}
+@keyframes rise{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .rise{animation:none;opacity:1;transform:none}
+  .cta,.cta .arw{transition:none}
+}
+</style>
+
+<!-- ══ OPENING: dots form the ball, then dissolve into the page ══ -->
+<style>
+#intro{
+  position:fixed;inset:0;z-index:9999;background:#050708;
+  opacity:1;transition:opacity .5s ease;cursor:pointer;
+}
+#intro.out{opacity:0;pointer-events:none}
+#introC{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div id="intro" aria-hidden="true"><canvas id="introC"></canvas></div>
+<script>
+(function(){
+"use strict";
+var intro=document.getElementById("intro");
+function kill(){ if(intro&&intro.parentNode) intro.parentNode.removeChild(intro); }
+
+var RM=false,seen=false;
+try{ RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+try{ seen=sessionStorage.getItem("rb-intro-seen")==="1"; }catch(e){}
+if(RM||seen){ kill(); return; }
+
+var cv=document.getElementById("introC"),ctx=cv.getContext("2d");
+if(!ctx){ kill(); return; }
+
+var W=0,H=0,R=0,CX=0,CY=0,TY=0;
+var ballDots=[],seamDots=[],textDots=[];
+var start=0,raf=0,closing=false;
+
+function clamp01(t){ return t<0?0:(t>1?1:t); }
+function sstep(a,b,x){ var t=clamp01((x-a)/(b-a)); return t*t*(3-2*t); }
+function outBack(t){ t=clamp01(t); var c1=1.25,c3=c1+1;
+  return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+function lerp(a,b,p){ return a+(b-a)*p; }
+function ramp(f,g,n){ var o=[],i; for(i=0;i<n;i++){ var p=i/(n-1);
+  o.push("rgb("+Math.round(lerp(f[0],g[0],p))+","+Math.round(lerp(f[1],g[1],p))+","+Math.round(lerp(f[2],g[2],p))+")"); }
+  return o; }
+var PANEL=ramp([74,32,10],[236,143,62],14);
+var SEAM=ramp([30,17,8],[88,48,17],14);
+var HILITE="rgb(249,204,146)";
+var LX=-0.45,LY=-0.58,LZ=0.68;
+(function(){ var l=Math.sqrt(LX*LX+LY*LY+LZ*LZ); LX/=l; LY/=l; LZ/=l; })();
+
+var SPH=[],SEAMS=[];
+(function(){
+  var s55=Math.sin(55*Math.PI/180),c55=Math.cos(55*Math.PI/180);
+  function seamDist(x,y,z){
+    return Math.min(Math.abs(y),Math.abs(x),
+      Math.abs(x*c55-z*s55),Math.abs(x*c55+z*s55));
+  }
+  var N=1150,ga=Math.PI*(3-Math.sqrt(5)),i;
+  for(i=0;i<N;i++){
+    var y=1-(i/(N-1))*2;
+    var rad=Math.sqrt(Math.max(0,1-y*y));
+    var th=ga*i;
+    var x=Math.cos(th)*rad,z=Math.sin(th)*rad;
+    if(seamDist(x,y,z)<0.055) continue;
+    SPH.push({x:x,y:y,z:z});
+  }
+  var M=170,k;
+  for(k=0;k<M;k++){
+    var f=(k/M)*Math.PI*2,cf=Math.cos(f),sf=Math.sin(f);
+    SEAMS.push({x:cf,y:0,z:sf});
+    SEAMS.push({x:0,y:cf,z:sf});
+    SEAMS.push({x:sf*s55,y:cf,z:sf*c55});
+    SEAMS.push({x:-sf*s55,y:cf,z:sf*c55});
+  }
+})();
+
+var TILT=-0.21,cosT=Math.cos(TILT),sinT=Math.sin(TILT);
+function spin(t){ return 0.16+0.24*t; }
+function view(p,th){
+  var c=Math.cos(th),s=Math.sin(th);
+  var x=p.x*c+p.z*s,z=-p.x*s+p.z*c,y=p.y;
+  return {x:x,y:y*cosT-z*sinT,z:y*sinT+z*cosT};
+}
+
+function sampleText(){
+  var off=document.createElement("canvas");
+  off.width=820; off.height=170;
+  var o=off.getContext("2d");
+  o.font="900 96px Archivo,'Helvetica Neue',Arial,sans-serif";
+  o.textAlign="center"; o.textBaseline="middle"; o.fillStyle="#fff";
+  o.fillText("REBOUND",410,88);
+  var img=o.getImageData(0,0,820,170).data;
+  var pts=[],x,y;
+  for(y=0;y<170;y+=6) for(x=0;x<820;x+=6)
+    if(img[(y*820+x)*4+3]>110) pts.push([(x-410)/820,(y-88)/170]);
+  return pts;
+}
+function scatter(){
+  var a=Math.random()*Math.PI*2,d=Math.max(W,H)*(0.25+Math.random()*0.65);
+  return [CX+Math.cos(a)*d+(Math.random()-0.5)*W*0.3,
+          CY+Math.sin(a)*d+(Math.random()-0.5)*H*0.3];
+}
+function build(){
+  ballDots=SPH.map(function(p){ var s=scatter();
+    return {p:p,x0:s[0],y0:s[1],delay:Math.random()*0.35,
+      dur:0.9+Math.random()*0.55,r:(1.1+Math.random()*1.1)*(R/170),
+      ph:Math.random()*Math.PI*2}; });
+  seamDots=SEAMS.map(function(p){ var s=scatter();
+    return {p:p,x0:s[0],y0:s[1],delay:Math.random()*0.35,
+      dur:0.9+Math.random()*0.55,r:(1.55+Math.random()*0.4)*(R/170),
+      ph:Math.random()*Math.PI*2}; });
+  var TW=R*3.5,TH=170*(TW/820);
+  textDots=sampleText().map(function(p){ var s=scatter();
+    return {tx:CX+p[0]*TW+(Math.random()-0.5)*1.6,
+      ty:TY+p[1]*TH+(Math.random()-0.5)*1.6,
+      x0:s[0],y0:s[1],delay:0.45+Math.random()*0.4,
+      dur:0.85+Math.random()*0.5,r:(0.95+Math.random()*0.85)*(R/170),
+      c:Math.random()<0.12?"#E0812F":"#F0EFE9",
+      ph:Math.random()*Math.PI*2}; });
+}
+function resize(){
+  W=window.innerWidth; H=window.innerHeight;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  R=Math.min(W,H)*0.24;
+  CX=W/2; CY=H/2-R*0.38; TY=CY+R*1.88;
+  build();
+}
+
+function draw(t){
+  ctx.clearRect(0,0,W,H);
+  var form=sstep(0.7,1.9,t),i;
+  if(form>0){
+    var g=ctx.createRadialGradient(CX,CY,0,CX,CY,R*2.4);
+    g.addColorStop(0,"rgba(224,129,47,"+(0.13*form).toFixed(3)+")");
+    g.addColorStop(1,"rgba(224,129,47,0)");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    ctx.save();
+    ctx.globalAlpha=0.35*form;
+    ctx.translate(CX,CY+R*1.30); ctx.scale(1,0.2);
+    var sg=ctx.createRadialGradient(0,0,0,0,0,R*0.85);
+    sg.addColorStop(0,"rgba(0,0,0,0.85)");
+    sg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=sg;
+    ctx.beginPath(); ctx.arc(0,0,R*0.85,0,7); ctx.fill();
+    ctx.restore();
+  }
+  var th=spin(t);
+  for(i=0;i<ballDots.length;i++){
+    var d=ballDots[i],v=view(d.p,th);
+    var vis=sstep(-0.03,0.07,v.z);
+    if(vis<=0.01) continue;
+    var p=clamp01((t-d.delay)/d.dur),e=outBack(p);
+    var x=lerp(d.x0,CX+R*v.x,e),y=lerp(d.y0,CY+R*v.y,e);
+    if(p>=1){ x+=Math.sin(t*2.2+d.ph)*0.35; y+=Math.cos(t*2.0+d.ph)*0.35; }
+    var lam=Math.max(0,v.x*LX+v.y*LY+v.z*LZ);
+    var col=lam>0.93?HILITE:PANEL[Math.min(13,(lam*14)|0)];
+    ctx.globalAlpha=(p<1?0.35+0.65*p:1)*vis;
+    ctx.fillStyle=p<0.8?"#E0812F":col;
+    ctx.beginPath(); ctx.arc(x,y,d.r*(0.8+0.4*(v.z+1)/2),0,7); ctx.fill();
+  }
+  for(i=0;i<seamDots.length;i++){
+    var sd=seamDots[i],sv=view(sd.p,th);
+    var svis=sstep(-0.03,0.07,sv.z);
+    if(svis<=0.01) continue;
+    var sp=clamp01((t-sd.delay)/sd.dur),se=outBack(sp);
+    var sx=lerp(sd.x0,CX+R*sv.x,se),sy2=lerp(sd.y0,CY+R*sv.y,se);
+    if(sp>=1){ sx+=Math.sin(t*2.2+sd.ph)*0.15; sy2+=Math.cos(t*2.0+sd.ph)*0.15; }
+    var slam=Math.max(0,sv.x*LX+sv.y*LY+sv.z*LZ);
+    var scol=SEAM[Math.min(13,((0.3+slam*0.7)*13)|0)];
+    ctx.globalAlpha=(sp<1?0.35+0.65*sp:1)*svis;
+    ctx.fillStyle=sp<0.8?"#8A4713":scol;
+    ctx.beginPath(); ctx.arc(sx,sy2,sd.r*(0.8+0.4*(sv.z+1)/2),0,7); ctx.fill();
+  }
+  for(i=0;i<textDots.length;i++){
+    var td=textDots[i];
+    var tp=clamp01((t-td.delay)/td.dur);
+    if(tp<=0) continue;
+    var te=outBack(tp);
+    var wx=lerp(td.x0,td.tx,te),wy=lerp(td.y0,td.ty,te);
+    if(tp>=1){ wx+=Math.sin(t*2.1+td.ph)*0.3; wy+=Math.cos(t*1.9+td.ph)*0.3; }
+    ctx.globalAlpha=0.3+0.7*tp;
+    ctx.fillStyle=td.c;
+    ctx.beginPath(); ctx.arc(wx,wy,td.r,0,7); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function close(){
+  if(closing) return;
+  closing=true;
+  try{ sessionStorage.setItem("rb-intro-seen","1"); }catch(e){}
+  intro.classList.add("out");
+  setTimeout(function(){ cancelAnimationFrame(raf); kill(); },550);
+}
+function frame(now){
+  var t=(now-start)/1000;
+  draw(Math.min(t,3));
+  if(t>2.7) close();
+  if(!closing||t<3.3) raf=requestAnimationFrame(frame);
+}
+
+intro.addEventListener("click",close);
+window.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
+window.addEventListener("resize",resize,{passive:true});
+resize();
+if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(function(){ if(!closing) build(); }); }
+start=performance.now();
+raf=requestAnimationFrame(frame);
+})();
+</script>
+
+<main>
+
+  <!-- ══ HERO ══════════════════════════════════════════════ -->
+  <section class="hero">
+    <canvas id="fleck" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+
+      <div class="rise">
+        <div class="brand">Rebound</div>
+        <h1>Turn the empty lot into a court.</h1>
+        <p>Rebound builds basketball half courts out of recycled&nbsp;plastic tiles, on vacant land in places where the nearest hoop is miles away.</p>
+        <div class="hero-meta">
+          <span><b>50&prime; &times; 42&prime;</b> half court</span>
+          <span><b>2,100</b> sq ft</span>
+          <span><b>$30,000</b> to build</span>
+        </div>
+      </div>
+
+      <div class="rise">
+        <svg class="plan" viewBox="-8 -7 66 58" role="img"
+             aria-label="Plan drawing of a 50 by 42 foot high-school half court, 2,100 square feet.">
+          <!-- playing surface -->
+          <rect class="surf" x="0" y="0" width="50" height="42"></rect>
+          <!-- boundary -->
+          <rect class="mark" x="0" y="0" width="50" height="42"></rect>
+          <!-- key / lane -->
+          <rect class="mark" x="19" y="0" width="12" height="19"></rect>
+          <!-- free-throw circle -->
+          <circle class="mark" cx="25" cy="19" r="6"></circle>
+          <!-- three-point arc -->
+          <path class="mark" d="M 5.96 0 A 19.75 19.75 0 1 0 44.04 0"></path>
+          <!-- centre circle (half) -->
+          <path class="mark-2" d="M 19 42 A 6 6 0 0 1 31 42"></path>
+          <!-- backboard + rim -->
+          <line class="mark" x1="22" y1="4" x2="28" y2="4"></line>
+          <circle class="rim" cx="25" cy="5.9" r="0.78"></circle>
+
+          <!-- dimensions, plat style -->
+          <line class="dimline" x1="0" y1="46" x2="50" y2="46"></line>
+          <line class="dimline" x1="0" y1="44.6" x2="0" y2="47.4"></line>
+          <line class="dimline" x1="50" y1="44.6" x2="50" y2="47.4"></line>
+          <text class="dim mono" x="25" y="50.2" text-anchor="middle">50&prime;&nbsp;&mdash;&nbsp;0&Prime;</text>
+
+          <line class="dimline" x1="-4" y1="0" x2="-4" y2="42"></line>
+          <line class="dimline" x1="-5.4" y1="0" x2="-2.6" y2="0"></line>
+          <line class="dimline" x1="-5.4" y1="42" x2="-2.6" y2="42"></line>
+          <text class="dim mono" x="-5.6" y="21" text-anchor="middle"
+                transform="rotate(-90 -5.6 21)">42&prime;&nbsp;&mdash;&nbsp;0&Prime;</text>
+
+          <text class="dim-hi mono" x="25" y="-2.6" text-anchor="middle">2,100 SQ FT</text>
+        </svg>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══ PROBLEM ═══════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">01 &middot; The case</div>
+      <div class="stack">
+        <h2>Three problems, one empty lot.</h2>
+        <p class="lede">Every one of them gets smaller when a vacant parcel becomes a court made of plastic that was already thrown away.</p>
+
+        <div class="probs">
+          <div class="prob">
+            <div class="fig">2<small>&nbsp;mi</small></div>
+            <h3>Nowhere to play</h3>
+            <p>In the neighborhood Rebound is working in now, the closest public court is more than two miles away in either direction. For a kid on foot, that is not a court.</p>
+          </div>
+          <div class="prob">
+            <div class="fig">9<small>%</small></div>
+            <h3>Plastic that never gets used again</h3>
+            <p>Roughly nine percent of all the plastic ever made has actually been recycled. The rest is landfilled, burned, or left on the street. A court is one place it can go instead.</p>
+          </div>
+          <div class="prob">
+            <div class="fig">60k<small>&nbsp;lbs</small></div>
+            <h3>The concrete problem</h3>
+            <p>Pouring a conventional concrete court can release up to 60,000&nbsp;lbs of CO&#8322; in materials alone &mdash; before a single shot goes up. Modular tile over a prepared base avoids most of it.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ HOW ═══════════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">02 &middot; Method</div>
+      <div class="stack">
+        <h2>How a court actually gets built.</h2>
+        <p class="lede">Four steps, in order. None of them are new &mdash; the idea is putting them together on land nobody was using.</p>
+
+        <div class="steps">
+          <div class="step">
+            <div class="n">01</div>
+            <div>
+              <h3>Find the lot</h3>
+              <p>City land banks and parks departments hold thousands of vacant parcels they are actively trying to put back into use. Rebound goes looking there first.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">02</div>
+            <div>
+              <h3>Secure the site</h3>
+              <p>A lease, a license, or a deed &mdash; plus written confirmation from the city that a public basketball court is a permitted use on that parcel. Nothing gets built on a maybe.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">03</div>
+            <div>
+              <h3>Prep the base</h3>
+              <p>A licensed local contractor clears, grades, and lays the sub-base. This is the part that has to be done properly, so it is the part that gets hired out.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">04</div>
+            <div>
+              <h3>Lay the tiles</h3>
+              <p>Interlocking tiles made from recycled plastic snap down over the base. The surface is permeable, so it drains instead of pooling, and a worn tile is replaced one at a time rather than resurfacing the whole court.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="after">Then it belongs to the block. <b>A court that a neighborhood can maintain one tile at a time is a court that is still there in ten years.</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ FIRST SITE ════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">03 &middot; First site</div>
+      <div class="stack">
+        <h2>Huntington, West Virginia.</h2>
+
+        <div class="site-card">
+          <div class="flag"><span class="dot"></span>Board decision &middot; October 8</div>
+          <div class="stack-s">
+            <p>Huntington&rsquo;s Land Reuse Agency has confirmed that three adjacent vacant lots are available and can be applied for together as a single site. The city&rsquo;s senior planner has confirmed in writing that a public basketball court is a permitted use on that parcel.</p>
+            <p>The nearest existing court is more than two miles away in either direction. The Land Bank Authority board reviews applications on October&nbsp;8.</p>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="stat-n">3</div><div class="stat-l">Adjacent lots</div></div>
+            <div class="stat"><div class="stat-n">0.12 ac</div><div class="stat-l">Combined</div></div>
+            <div class="stat"><div class="stat-n">Cleared</div><div class="stat-l">Zoning use</div></div>
+            <div class="stat"><div class="stat-n">Oct 8</div><div class="stat-l">Board reviews</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ BUILD ═════════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">04 &middot; The build</div>
+      <div class="stack">
+        <h2>What one court is, exactly.</h2>
+        <p class="lede">A regulation high-school half court, surfaced in recycled-plastic tile over a contractor-prepared stone base. The full specification &mdash; drawings included &mdash; lives on its own page.</p>
+
+        <div class="stats">
+          <div class="stat"><div class="stat-n">50&prime; &times; 42&prime;</div><div class="stat-l">Half court</div></div>
+          <div class="stat"><div class="stat-n">2,100 sq ft</div><div class="stat-l">Playing surface</div></div>
+          <div class="stat"><div class="stat-n">&asymp;2,100</div><div class="stat-l">Recycled tiles</div></div>
+          <div class="stat"><div class="stat-n">~$30,000</div><div class="stat-l">Build cost</div></div>
+        </div>
+
+        <p style="margin-top:10px"><a class="cta" href="../build-spec/index.html">See the full build spec <span class="arw">&rarr;</span></a></p>
+        <p class="after" style="margin-top:6px">Court plan, ground cross-sections, the tile interlock, how the three lots assemble into one site, the build sequence, and where every dollar goes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ ASKS ══════════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">05 &middot; What we need</div>
+      <div class="stack">
+        <h2>Three ways to move this forward.</h2>
+
+        <div class="asks">
+          <div class="ask">
+            <div class="k">Land</div>
+            <h3>A lot nobody is using</h3>
+            <p>If you work for a land bank, a parks department, or a city, and you have a vacant parcel that could take a half court &mdash; that is the hardest thing to find, and the first thing Rebound needs.</p>
+          </div>
+          <div class="ask">
+            <div class="k">Funding</div>
+            <h3>$30,000 per court</h3>
+            <p>Tiles, base preparation, hoops, and installation. Rebound is seeking grants and donations, and is in the process of securing fiscal sponsorship so that contributions can be tax-deductible.</p>
+          </div>
+          <div class="ask">
+            <div class="k">Partners</div>
+            <h3>People who have done this</h3>
+            <p>Contractors, tile suppliers, community organizations, and anyone who has built public recreation on reclaimed land before and is willing to tell a high schooler what they got wrong.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ WHO ═══════════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">06 &middot; Who</div>
+      <div class="who">
+        <div class="stack">
+          <h2>Run by a high school student, on purpose.</h2>
+          <p>Rebound is run by Millen Shah, a student at [removed] in [removed]. The project has contacted roughly thirty land banks and parks departments across the country and has around a dozen conversations open.</p>
+        </div>
+        <div class="stack">
+          <p class="status">Rebound is at the proposal stage. No court has been built yet, and nothing on this page claims otherwise. The first one is the one being worked on now.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CONTACT ═══════════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">07 &middot; Contact</div>
+      <div class="stack">
+        <h2>Get in touch.</h2>
+        <p class="lede">If you have land, funding, or advice &mdash; or you just want to know more &mdash; write to me directly. I answer everything.</p>
+        <p><a class="cta" href="#">[removed] <span class="arw">&rarr;</span></a></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap foot">
+      <div>
+        <p class="fine">CO&#8322; and plastic-diversion figures are estimated ranges based on published data comparing poured concrete to recycled modular-tile courts, and are presented as estimates rather than measured results.</p>
+        <p class="fine">Rebound is not yet a registered 501(c)(3). Fiscal sponsorship is in progress; contributions are not tax-deductible until it is in place.</p>
+      </div>
+      <div class="fine mono">REBOUND &middot; 2026</div>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var cv = document.getElementById("fleck");
+  if(!cv || !cv.getContext) return;
+  var ctx = cv.getContext("2d");
+  var pts = null;
+
+  function palette(){
+    var cs = getComputedStyle(document.documentElement);
+    return {
+      cols:[
+        cs.getPropertyValue("--fleck-a").trim() || "#F0EFE9",
+        cs.getPropertyValue("--fleck-b").trim() || "#2F8F6F",
+        cs.getPropertyValue("--fleck-c").trim() || "#E0812F"
+      ],
+      alpha: parseFloat(cs.getPropertyValue("--fleck-alpha")) || 0.2
+    };
+  }
+
+  /* stable speckle field — regenerated only on resize, so the
+     texture does not reshuffle when the viewer flips theme */
+  function seed(w,h){
+    var n = Math.min(1400, Math.round(w*h/1500)), a = [], i;
+    for(i=0;i<n;i++){
+      a.push({
+        x:Math.random()*w, y:Math.random()*h,
+        w:0.7+Math.random()*2.4, h:0.7+Math.random()*1.8,
+        c:Math.random()<0.62?0:(Math.random()<0.6?1:2),
+        o:0.25+Math.random()*0.75,
+        r:(Math.random()-0.5)*1.2
+      });
+    }
+    return a;
+  }
+
+  function paint(){
+    var host = cv.parentElement;
+    if(!host) return;
+    var w = host.clientWidth, h = host.clientHeight;
+    if(!w || !h) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w*dpr);
+    cv.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+
+    if(!pts || pts._w !== w || pts._h !== h){
+      pts = seed(w,h); pts._w = w; pts._h = h;
+    }
+    var p = palette(), i, f;
+    for(i=0;i<pts.length;i++){
+      f = pts[i];
+      ctx.save();
+      ctx.globalAlpha = p.alpha * f.o;
+      ctx.fillStyle = p.cols[f.c];
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.r);
+      ctx.fillRect(0,0,f.w,f.h);
+      ctx.restore();
+    }
+  }
+
+  var t;
+  function schedule(){ clearTimeout(t); t = setTimeout(paint, 120); }
+
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(paint); }
+  paint();
+  window.addEventListener("resize", schedule, {passive:true});
+
+  /* repaint when the viewer's theme changes, in either direction */
+  if(window.matchMedia){
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if(mq.addEventListener) mq.addEventListener("change", paint);
+    else if(mq.addListener) mq.addListener(paint);
+  }
+  new MutationObserver(paint).observe(document.documentElement,
+    {attributes:true, attributeFilter:["data-theme"]});
+})();
+</script>
+
+</body></html>

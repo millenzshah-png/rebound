@@ -1,0 +1,515 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Rebound Build Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300..600&display=swap">
+
+<style>
+/* ─── tokens: same identity as the main Rebound page ───────── */
+:root{
+  --ground:#14171A; --ground-2:#191D21; --panel:#1C2126;
+  --ink:#F0EFE9; --ink-2:#A2ABB1; --ink-3:#6E787E;
+  --rule:#282F35; --rule-2:#39424A;
+  --court:#2F8F6F; --court-soft:#2F8F6F26;
+  --signal:#E0812F; --signal-soft:#E0812F1F;
+  --shadow:0 1px 2px #00000040, 0 12px 32px #0000003D;
+  --measure:66ch; --gutter:clamp(20px,5vw,64px);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --ground:#E7E9E4; --ground-2:#DEE1DB; --panel:#F3F4F0;
+    --ink:#15181A; --ink-2:#4C555A; --ink-3:#79838A;
+    --rule:#CDD2CB; --rule-2:#B3BAB3;
+    --court:#1F6B52; --court-soft:#1F6B5219;
+    --signal:#A9571A; --signal-soft:#A9571A16;
+    --shadow:0 1px 2px #15181A12, 0 12px 32px #15181A14;
+  }
+}
+:root[data-theme="light"]{
+  --ground:#E7E9E4; --ground-2:#DEE1DB; --panel:#F3F4F0;
+  --ink:#15181A; --ink-2:#4C555A; --ink-3:#79838A;
+  --rule:#CDD2CB; --rule-2:#B3BAB3;
+  --court:#1F6B52; --court-soft:#1F6B5219;
+  --signal:#A9571A; --signal-soft:#A9571A16;
+  --shadow:0 1px 2px #15181A12, 0 12px 32px #15181A14;
+}
+:root[data-theme="dark"]{
+  --ground:#14171A; --ground-2:#191D21; --panel:#1C2126;
+  --ink:#F0EFE9; --ink-2:#A2ABB1; --ink-3:#6E787E;
+  --rule:#282F35; --rule-2:#39424A;
+  --court:#2F8F6F; --court-soft:#2F8F6F26;
+  --signal:#E0812F; --signal-soft:#E0812F1F;
+  --shadow:0 1px 2px #00000040, 0 12px 32px #0000003D;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--ground);color:var(--ink);
+  font-family:Newsreader,Georgia,serif;font-optical-sizing:auto;
+  font-size:18px;line-height:1.62;-webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-weight:800;text-wrap:balance;margin:0}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--signal);outline-offset:3px;border-radius:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:var(--gutter)}
+
+.top{border-bottom:1px solid var(--rule);padding-block:18px}
+.top-in{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.brand{font-family:Archivo,sans-serif;font-weight:900;font-variation-settings:"wdth" 122;
+  font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:var(--court)}
+.brand span{color:var(--ink-3)}
+.back{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule-2)}
+.back:hover{color:var(--court);border-color:var(--court)}
+
+.hero{padding-block:clamp(34px,5vw,58px) clamp(16px,2.5vw,26px)}
+h1{font-size:clamp(32px,5vw,54px);font-variation-settings:"wdth" 118;font-weight:900;
+  line-height:1;letter-spacing:-.02em;margin-bottom:16px}
+.lede{font-size:clamp(18px,2vw,21px);color:var(--ink-2);max-width:56ch;margin:0}
+
+.sec{padding-block:clamp(30px,4.5vw,54px)}
+.sec-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,52px)}
+@media (min-width:880px){.sec-grid{grid-template-columns:132px minmax(0,1fr)}}
+.anno{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--ink-3);font-weight:500;line-height:1.5;
+  display:flex;align-items:flex-start;gap:8px}
+.anno::before{content:"";flex:none;width:16px;height:1px;background:var(--rule-2);margin-top:8px}
+@media (max-width:879px){.anno::before{display:none}}
+h2{font-size:clamp(24px,3vw,34px);font-variation-settings:"wdth" 112;letter-spacing:-.008em;line-height:1.12}
+h3{font-size:16.5px;font-weight:700;font-variation-settings:"wdth" 108;line-height:1.3}
+p{margin:0;max-width:var(--measure)}
+.stack{display:flex;flex-direction:column;gap:15px}
+.body-2{font-size:16.5px;color:var(--ink-2)}
+
+figure{margin:6px 0 0;padding:0;overflow-x:auto}
+figure svg{display:block;max-width:100%;height:auto;color:var(--ink)}
+figcaption{margin-top:10px;font-size:13.5px;color:var(--ink-3);max-width:66ch;line-height:1.55;
+  padding-left:14px;border-left:2px solid var(--rule-2)}
+
+/* svg vocab */
+.dg-line{stroke:currentColor;fill:none;stroke-linecap:round}
+.dg-thin{stroke:var(--ink-3);fill:none;stroke-linecap:round}
+.dg-dash{stroke:var(--ink-3);fill:none;stroke-dasharray:4 4}
+.dg-t{fill:var(--ink-2);font-family:"IBM Plex Mono",ui-monospace,monospace}
+.dg-tt{fill:var(--ink);font-family:Archivo,sans-serif;font-weight:700;letter-spacing:.08em}
+.dg-t3{fill:var(--ink-3);font-family:"IBM Plex Mono",ui-monospace,monospace}
+.dg-court-f{fill:var(--court-soft);stroke:var(--court)}
+.dg-court{stroke:var(--court);fill:none}
+.dg-court-t{fill:var(--court);font-family:"IBM Plex Mono",ui-monospace,monospace}
+.dg-sig-f{fill:var(--signal-soft);stroke:var(--signal)}
+.dg-sig{stroke:var(--signal);fill:none}
+.dg-sig-t{fill:var(--signal);font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* steps */
+.steps{display:grid;margin-top:4px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;
+  padding:15px 0;border-bottom:1px solid var(--rule);align-items:start}
+.step:last-child{border-bottom:none}
+.step .n{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  color:var(--court);padding-top:3px;letter-spacing:.06em}
+.step p{font-size:15.5px;color:var(--ink-2);margin-top:4px}
+.chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:9.5px;
+  font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  padding:3px 8px;margin-left:10px;vertical-align:2px;border:1px solid}
+.chip-city{color:var(--ink-3);border-color:var(--rule-2)}
+.chip-con{color:var(--signal);border-color:var(--signal);background:var(--signal-soft)}
+.chip-com{color:var(--court);border-color:var(--court);background:var(--court-soft)}
+
+/* budget */
+.bar{display:flex;height:22px;margin-top:8px;overflow:hidden}
+.bar div{height:100%}
+.b1{background:var(--court)}
+.b2{background:var(--court);opacity:.55}
+.b3{background:var(--signal)}
+.b4{background:var(--signal);opacity:.55}
+.b5{background:var(--ink-3)}
+.b6{background:var(--rule-2)}
+.budget{border-collapse:collapse;width:100%;min-width:430px;margin-top:14px}
+.budget td,.budget th{text-align:left;padding:8px 14px 8px 0;font-size:15px}
+.budget th{font-family:Archivo,sans-serif;font-size:10.5px;font-weight:700;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);border-bottom:1px solid var(--rule-2)}
+.budget td:first-child{color:var(--ink)}
+.budget td:nth-child(2){font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.budget td:last-child{color:var(--ink-2);font-size:14px}
+.budget tr.total td{border-top:1px solid var(--rule-2);font-weight:600;color:var(--ink)}
+.swatch{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:0}
+.tbl-wrap{overflow-x:auto}
+
+footer{border-top:1px solid var(--rule);padding-block:30px 44px}
+.fine{font-size:12.5px;color:var(--ink-3);max-width:64ch;line-height:1.6;margin:0}
+.fine + .fine{margin-top:8px}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">Rebound <span>/ Build Spec</span></div>
+    <a class="back" href="../site/index.html">&larr; Back to Rebound</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap">
+      <h1>How the court actually gets built.</h1>
+      <p class="lede">The complete picture: the court, the ground under it, the tile that makes it work, the site it has to fit, and where the $30,000 goes.</p>
+    </div>
+  </section>
+
+  <!-- ══ 01 THE COURT ══════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">01 &middot; The court</div>
+      <div class="stack">
+        <h2>A regulation high-school half court.</h2>
+        <p class="body-2">50 feet across the baseline, 42 feet deep &mdash; exactly 2,100 square feet. Real game markings, so it plays like a court, not a slab with a hoop.</p>
+
+        <figure>
+          <svg viewBox="-9 -8 68 60" role="img"
+               aria-label="Dimensioned plan of the half court: 50 by 42 feet, with a 12-foot-wide key, free-throw circle, and a 19-foot-9 three-point arc around the rim.">
+            <rect class="dg-court-f" x="0" y="0" width="50" height="42" stroke-width=".45"/>
+            <rect class="dg-line" x="0" y="0" width="50" height="42" stroke-width=".45"/>
+            <rect class="dg-line" x="19" y="0" width="12" height="19" stroke-width=".4"/>
+            <circle class="dg-line" cx="25" cy="19" r="6" stroke-width=".4"/>
+            <path class="dg-line" d="M 5.96 0 A 19.75 19.75 0 1 0 44.04 0" stroke-width=".4"/>
+            <path class="dg-thin" d="M 19 42 A 6 6 0 0 1 31 42" stroke-width=".28"/>
+            <line class="dg-line" x1="22" y1="4" x2="28" y2="4" stroke-width=".5"/>
+            <circle class="dg-sig" cx="25" cy="5.9" r="0.78" stroke-width=".5"/>
+
+            <text class="dg-t3" x="25" y="11.4" font-size="2.1" text-anchor="middle">KEY 12&prime; &times; 19&prime;</text>
+            <text class="dg-t3" x="25" y="36.6" font-size="2.1" text-anchor="middle">3-PT ARC 19&prime;9&Prime;</text>
+            <line class="dg-thin" x1="26" y1="5.9" x2="33.5" y2="4" stroke-width=".2"/>
+            <text class="dg-t3" x="34.2" y="4.6" font-size="2">RIM</text>
+
+            <line class="dg-thin" x1="0" y1="46" x2="50" y2="46" stroke-width=".22"/>
+            <line class="dg-thin" x1="0" y1="44.6" x2="0" y2="47.4" stroke-width=".22"/>
+            <line class="dg-thin" x1="50" y1="44.6" x2="50" y2="47.4" stroke-width=".22"/>
+            <text class="dg-t" x="25" y="50" font-size="2.5" text-anchor="middle">50&prime; &mdash; 0&Prime;</text>
+
+            <line class="dg-thin" x1="-4" y1="0" x2="-4" y2="42" stroke-width=".22"/>
+            <line class="dg-thin" x1="-5.4" y1="0" x2="-2.6" y2="0" stroke-width=".22"/>
+            <line class="dg-thin" x1="-5.4" y1="42" x2="-2.6" y2="42" stroke-width=".22"/>
+            <text class="dg-t" x="-5.6" y="21" font-size="2.5" text-anchor="middle" transform="rotate(-90 -5.6 21)">42&prime; &mdash; 0&Prime;</text>
+
+            <text class="dg-court-t" x="25" y="-3.4" font-size="2.8" font-weight="600" text-anchor="middle" letter-spacing=".5">2,100 SQ FT</text>
+          </svg>
+          <figcaption>Plan view. Markings follow high-school dimensions: 12&prime; key, free-throw circle, 19&prime;9&Prime; three-point arc. A runoff buffer of a few feet surrounds the playing surface on the finished site.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 02 THE GROUND ═════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">02 &middot; The ground</div>
+      <div class="stack">
+        <h2>One layer disappears. That&rsquo;s the whole point.</h2>
+        <p class="body-2">A conventional court is a poured concrete slab &mdash; the layer responsible for most of the build&rsquo;s CO&#8322;. Rebound&rsquo;s tiles sit on compacted stone instead. Same flat, true surface. No pour, no cure, and rain drains through instead of running off.</p>
+
+        <figure>
+          <svg viewBox="0 0 760 292" role="img"
+               aria-label="Side-by-side ground cross-sections. Conventional: acrylic on a 4-inch poured concrete slab over stone and soil, with rain running off the sealed surface. Rebound: half-inch recycled plastic tile over 4 to 6 inches of compacted stone on geotextile fabric, with rain draining down through the open joints.">
+            <defs>
+              <pattern id="aggP" width="12" height="10" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="3" r="1.4" fill="var(--ink-3)" opacity=".55"/>
+                <circle cx="9" cy="8" r="1.1" fill="var(--ink-3)" opacity=".4"/>
+              </pattern>
+              <pattern id="soilP" width="10" height="10" patternUnits="userSpaceOnUse">
+                <path d="M0,10 L10,0" stroke="var(--ink-3)" stroke-width=".8" opacity=".4"/>
+              </pattern>
+              <marker id="arrW" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--ink-2)"/>
+              </marker>
+            </defs>
+
+            <!-- left: conventional -->
+            <text class="dg-tt" x="200" y="22" font-size="12" text-anchor="middle">CONVENTIONAL</text>
+            <line class="dg-thin" x1="130" y1="38" x2="130" y2="64" stroke-width="1.4" marker-end="url(#arrW)"/>
+            <line class="dg-thin" x1="200" y1="38" x2="200" y2="64" stroke-width="1.4" marker-end="url(#arrW)"/>
+            <text class="dg-t3" x="238" y="50" font-size="10">rain</text>
+
+            <rect x="40" y="74" width="320" height="4" fill="var(--ink-3)"/>
+            <text class="dg-t3" x="40" y="68" font-size="10">acrylic coat &mdash; sealed</text>
+            <rect class="dg-sig-f" x="40" y="78" width="320" height="48" stroke-width="1.2"/>
+            <text class="dg-sig-t" x="200" y="98" font-size="11" font-weight="600" text-anchor="middle">4&Prime; POURED CONCRETE</text>
+            <text class="dg-sig-t" x="200" y="114" font-size="10" text-anchor="middle" opacity=".85">&asymp;60,000 lbs CO&#8322; in material</text>
+            <rect x="40" y="126" width="320" height="24" fill="url(#aggP)" stroke="var(--rule-2)"/>
+            <text class="dg-t3" x="48" y="142" font-size="10">stone base</text>
+            <rect x="40" y="150" width="320" height="44" fill="url(#soilP)" stroke="var(--rule-2)"/>
+            <text class="dg-t3" x="48" y="168" font-size="10">subgrade</text>
+            <path class="dg-thin" d="M270,70 C300,64 330,62 356,62" stroke-width="1.4" fill="none" marker-end="url(#arrW)"/>
+            <text class="dg-t3" x="288" y="56" font-size="10">runoff &rarr; storm drain</text>
+
+            <!-- right: rebound -->
+            <text class="dg-tt" x="580" y="22" font-size="12" text-anchor="middle">REBOUND</text>
+            <line class="dg-thin" x1="510" y1="38" x2="510" y2="64" stroke-width="1.4" marker-end="url(#arrW)"/>
+            <line class="dg-thin" x1="580" y1="38" x2="580" y2="64" stroke-width="1.4" marker-end="url(#arrW)"/>
+            <text class="dg-t3" x="618" y="50" font-size="10">rain</text>
+
+            <!-- tile layer with open joints -->
+            <g class="dg-court-f" stroke-width="1.2">
+              <rect x="420" y="74" width="58" height="13"/>
+              <rect x="484" y="74" width="58" height="13"/>
+              <rect x="548" y="74" width="58" height="13"/>
+              <rect x="612" y="74" width="58" height="13"/>
+              <rect x="676" y="74" width="64" height="13"/>
+            </g>
+            <text class="dg-court-t" x="420" y="68" font-size="10" font-weight="600">&frac12;&Prime; RECYCLED-PP TILE &mdash; open joints</text>
+            <!-- drainage arrows through joints -->
+            <line class="dg-thin" x1="481" y1="90" x2="481" y2="112" stroke-width="1.2" marker-end="url(#arrW)"/>
+            <line class="dg-thin" x1="609" y1="90" x2="609" y2="112" stroke-width="1.2" marker-end="url(#arrW)"/>
+            <rect x="420" y="92" width="320" height="34" fill="url(#aggP)" stroke="var(--rule-2)"/>
+            <text class="dg-t3" x="428" y="112" font-size="10">4&ndash;6&Prime; compacted stone base</text>
+            <line class="dg-dash" x1="420" y1="130" x2="740" y2="130" stroke-width="1.4"/>
+            <text class="dg-t3" x="428" y="144" font-size="10">geotextile separation fabric</text>
+            <rect x="420" y="134" width="320" height="60" fill="url(#soilP)" stroke="var(--rule-2)"/>
+            <text class="dg-t3" x="428" y="184" font-size="10">subgrade &mdash; recharge, not runoff</text>
+
+            <!-- depth ticks -->
+            <line class="dg-thin" x1="748" y1="74" x2="748" y2="87" stroke-width="1"/>
+            <text class="dg-t3" x="754" y="84" font-size="9">&frac12;&Prime;</text>
+            <line class="dg-thin" x1="748" y1="92" x2="748" y2="126" stroke-width="1"/>
+            <text class="dg-t3" x="754" y="112" font-size="9">6&Prime;</text>
+
+            <text class="dg-t" x="200" y="228" font-size="11" text-anchor="middle">sealed surface &mdash; sheds water</text>
+            <text class="dg-court-t" x="580" y="228" font-size="11" text-anchor="middle" font-weight="600">permeable &mdash; drains through</text>
+            <line class="dg-thin" x1="40" y1="244" x2="740" y2="244" stroke-width=".6" opacity=".4"/>
+            <text class="dg-t3" x="390" y="270" font-size="10" text-anchor="middle">the difference: the concrete layer &mdash; and where the rain goes</text>
+          </svg>
+          <figcaption>Ground build-up, conventional vs. Rebound. Removing the poured slab removes most of the embodied CO&#8322;; the open tile joints turn a sealed surface into a permeable one. Depths are typical values &mdash; final section set by the contractor for local soil and frost conditions.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 03 THE TILE ═══════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">03 &middot; The tile</div>
+      <div class="stack">
+        <h2>&asymp;2,100 tiles. No adhesive. Any one comes back out.</h2>
+        <p class="body-2">Each tile is roughly one square foot of recycled polypropylene &mdash; laid by hand, locked to its neighbors at the edges. That interlock is the maintenance model: a worn tile lifts out and a new one snaps in, so the court never needs resurfacing.</p>
+
+        <figure>
+          <svg viewBox="0 0 560 268" role="img"
+               aria-label="Left: a grid of interlocking tiles with one tile lifted out of its slot, showing single-tile replacement. Right: an edge cross-section of two tiles joined by a loop-and-peg lock, half an inch thick, with open ribs underneath for drainage.">
+            <defs>
+              <marker id="arrT" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--ink-2)"/>
+              </marker>
+            </defs>
+
+            <!-- grid: 3x3, centre tile lifted -->
+            <g>
+              <g class="dg-court-f" stroke-width="1.1" opacity=".8">
+                <rect x="30"  y="52" width="52" height="52"/>
+                <rect x="88"  y="52" width="52" height="52"/>
+                <rect x="146" y="52" width="52" height="52"/>
+                <rect x="30"  y="110" width="52" height="52"/>
+                <rect x="146" y="110" width="52" height="52"/>
+                <rect x="30"  y="168" width="52" height="52"/>
+                <rect x="88"  y="168" width="52" height="52"/>
+                <rect x="146" y="168" width="52" height="52"/>
+              </g>
+              <!-- empty slot -->
+              <rect class="dg-dash" x="88" y="110" width="52" height="52" stroke-width="1.2"/>
+              <!-- lifted tile -->
+              <rect class="dg-court-f" x="122" y="76" width="52" height="52" stroke-width="1.4"/>
+              <line class="dg-thin" x1="148" y1="130" x2="122" y2="152" stroke-width="1.3" marker-end="url(#arrT)"/>
+              <text class="dg-t" x="30" y="34" font-size="11">lifts out &middot; snaps in &mdash; one tile, not the court</text>
+              <text class="dg-t3" x="30" y="242" font-size="10">&asymp;12&Prime; &times; 12&Prime; each &middot; &asymp;2,100 per court</text>
+            </g>
+
+            <!-- edge detail -->
+            <g>
+              <text class="dg-t" x="300" y="34" font-size="11">edge detail &mdash; loop-and-peg lock</text>
+              <!-- left tile body -->
+              <rect class="dg-court-f" x="300" y="118" width="104" height="15" stroke-width="1.2"/>
+              <!-- peg -->
+              <rect class="dg-court-f" x="404" y="122" width="18" height="7" stroke-width="1.2"/>
+              <!-- right tile with notch -->
+              <path class="dg-court-f" stroke-width="1.2"
+                d="M418,118 L530,118 L530,133 L418,133 L418,129 L426,129 L426,122 L418,122 Z"/>
+              <line class="dg-thin" x1="413" y1="106" x2="413" y2="116" stroke-width="1.1" marker-end="url(#arrT)"/>
+              <text class="dg-t3" x="352" y="102" font-size="10">peg drops into loop</text>
+              <!-- ribs underneath -->
+              <g class="dg-court" stroke-width="1.1">
+                <line x1="308" y1="133" x2="308" y2="142"/>
+                <line x1="324" y1="133" x2="324" y2="142"/>
+                <line x1="340" y1="133" x2="340" y2="142"/>
+                <line x1="356" y1="133" x2="356" y2="142"/>
+                <line x1="372" y1="133" x2="372" y2="142"/>
+                <line x1="388" y1="133" x2="388" y2="142"/>
+                <line x1="436" y1="133" x2="436" y2="142"/>
+                <line x1="452" y1="133" x2="452" y2="142"/>
+                <line x1="468" y1="133" x2="468" y2="142"/>
+                <line x1="484" y1="133" x2="484" y2="142"/>
+                <line x1="500" y1="133" x2="500" y2="142"/>
+                <line x1="516" y1="133" x2="516" y2="142"/>
+              </g>
+              <text class="dg-t3" x="300" y="162" font-size="10">open ribs underneath &mdash; water passes under, surface flexes</text>
+              <!-- thickness dim -->
+              <line class="dg-thin" x1="542" y1="118" x2="542" y2="133" stroke-width="1"/>
+              <text class="dg-t3" x="548" y="129" font-size="9">&frac12;&Prime;</text>
+              <text class="dg-t3" x="300" y="242" font-size="10">recycled polypropylene &middot; UV-stabilized &middot; spec surface by a molding partner</text>
+            </g>
+          </svg>
+          <figcaption>The tile system. Left: single-tile replacement &mdash; the reason there are no resurfacing bills. Right: the edge lock and the open underside that lets the surface drain and flex. Exact tile geometry follows the chosen supplier&rsquo;s spec.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 04 THE SITE ═══════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">04 &middot; The site</div>
+      <div class="stack">
+        <h2>Three small lots become one court.</h2>
+        <p class="body-2">The Huntington site is three adjacent vacant parcels, applied for as a bundle and consolidated. Together they hold a half court with room to spare &mdash; and the drawing shows why it&rsquo;s a <em>half</em> court: a full court simply doesn&rsquo;t fit.</p>
+
+        <figure>
+          <svg viewBox="0 0 560 344" role="img"
+               aria-label="Plan of three adjacent vacant lots combined into one site of roughly 75 by 70 feet. A 50-by-42-foot half court fits inside with buffer space. A dashed outline shows a 94-foot full court overrunning the site into the street.">
+            <defs>
+              <marker id="arrS" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="var(--ink-2)"/>
+              </marker>
+            </defs>
+
+            <!-- width dim -->
+            <line class="dg-thin" x1="168" y1="26" x2="393" y2="26" stroke-width=".8"/>
+            <text class="dg-t3" x="280" y="20" font-size="10" text-anchor="middle">&asymp;75&prime; combined (illustrative)</text>
+            <!-- depth dim -->
+            <line class="dg-thin" x1="150" y1="40" x2="150" y2="250" stroke-width=".8"/>
+            <text class="dg-t3" x="144" y="148" font-size="10" text-anchor="middle" transform="rotate(-90 144 148)">&asymp;70&prime;</text>
+
+            <!-- parcels -->
+            <rect class="dg-line" x="168" y="40" width="225" height="210" stroke-width="1.4" fill="none"/>
+            <line class="dg-dash" x1="243" y1="40" x2="243" y2="250" stroke-width="1"/>
+            <line class="dg-dash" x1="318" y1="40" x2="318" y2="250" stroke-width="1"/>
+            <text class="dg-t3" x="205" y="56" font-size="9.5" text-anchor="middle">LOT A &middot; 0.04 AC</text>
+            <text class="dg-t3" x="280" y="56" font-size="9.5" text-anchor="middle">LOT B &middot; 0.03 AC</text>
+            <text class="dg-t3" x="355" y="56" font-size="9.5" text-anchor="middle">LOT C &middot; 0.05 AC</text>
+
+            <!-- ghost full court -->
+            <rect class="dg-sig" x="205" y="50" width="150" height="282" stroke-width="1.3" stroke-dasharray="6 5"/>
+            <text class="dg-sig-t" x="420" y="300" font-size="10">full court needs 94&prime;</text>
+            <text class="dg-sig-t" x="420" y="314" font-size="10">&mdash; overruns the site</text>
+            <line class="dg-thin" x1="416" y1="303" x2="360" y2="308" stroke-width=".9" marker-end="url(#arrS)"/>
+
+            <!-- half court -->
+            <rect class="dg-court-f" x="205" y="82" width="150" height="126" stroke-width="1.6"/>
+            <line class="dg-court" x1="266" y1="94" x2="294" y2="94" stroke-width="1.6"/>
+            <text class="dg-court-t" x="280" y="142" font-size="11" font-weight="600" text-anchor="middle">HALF COURT</text>
+            <text class="dg-court-t" x="280" y="156" font-size="10" text-anchor="middle">50&prime; &times; 42&prime;</text>
+            <text class="dg-t3" x="280" y="232" font-size="9.5" text-anchor="middle">buffer &amp; seating</text>
+
+            <!-- street -->
+            <line class="dg-line" x1="120" y1="266" x2="440" y2="266" stroke-width="1"/>
+            <line class="dg-thin" x1="120" y1="290" x2="440" y2="290" stroke-width="1"/>
+            <text class="dg-t3" x="128" y="282" font-size="10">street</text>
+          </svg>
+          <figcaption>Site assembly, drawn to relative scale. Parcel dimensions are illustrative pending survey; acreages are the county&rsquo;s figures. The half-court footprint leaves buffer on all sides for runoff space, seating, and the contributor plaque. A full court&rsquo;s 94-foot length overruns the parcel &mdash; which is why the design is a half court.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 05 THE SEQUENCE ═══════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">05 &middot; The sequence</div>
+      <div class="stack">
+        <h2>Five steps, and who does each one.</h2>
+
+        <div class="steps">
+          <div class="step">
+            <div class="n">01</div>
+            <div>
+              <h3>Secure the site <span class="chip chip-city">city</span></h3>
+              <p>Bundled application approved, lots consolidated, recreational use confirmed in writing.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">02</div>
+            <div>
+              <h3>Clear &amp; grade <span class="chip chip-con">contractor</span></h3>
+              <p>Vegetation and debris out; the pad cut level with proper fall for drainage.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">03</div>
+            <div>
+              <h3>Base &amp; compact <span class="chip chip-con">contractor</span></h3>
+              <p>Geotextile down, 4&ndash;6&Prime; of crushed stone placed and plate-compacted flat. This is the step that has to be done right, so it&rsquo;s the step that gets hired out.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">04</div>
+            <div>
+              <h3>Snap the tiles <span class="chip chip-com">community</span></h3>
+              <p>&asymp;2,100 tiles laid by hand in an afternoon or two. No adhesive, no cure time, no special tools &mdash; which is exactly why the neighborhood can build its own court.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="n">05</div>
+            <div>
+              <h3>Hoop, lines, open day <span class="chip chip-com">community</span></h3>
+              <p>Hoop anchored, game lines down, contributor plaque up. The block owns it from day one &mdash; and maintains it one tile at a time.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ 06 THE BUDGET ═════════════════════════════════════ -->
+  <section class="sec">
+    <div class="wrap sec-grid">
+      <div class="anno">06 &middot; The budget</div>
+      <div class="stack">
+        <h2>Where the $30,000 goes.</h2>
+        <p class="body-2">Estimated allocation &mdash; the ground work dominates, because a tile court is only as good as the base under it.</p>
+
+        <div class="bar" role="img" aria-label="Stacked budget bar: site prep and base 43 percent, tile surface 28 percent, hoop system 8 percent, striping and hardware 3 percent, logistics and permits 5 percent, contingency 12 percent.">
+          <div class="b1" style="width:43.3%"></div>
+          <div class="b2" style="width:28.3%"></div>
+          <div class="b3" style="width:8.3%"></div>
+          <div class="b4" style="width:3.3%"></div>
+          <div class="b5" style="width:5%"></div>
+          <div class="b6" style="width:11.8%"></div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table class="budget">
+            <thead>
+              <tr><th scope="col">Item</th><th scope="col">Est.</th><th scope="col">Covers</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="swatch b1"></span>Site prep &amp; stone base</td><td>$13,000</td><td>clearing, grading, geotextile, compacted aggregate</td></tr>
+              <tr><td><span class="swatch b2"></span>Tile surface</td><td>$8,500</td><td>&asymp;2,100 sq ft of recycled-PP tile, delivered</td></tr>
+              <tr><td><span class="swatch b3"></span>Hoop system</td><td>$2,500</td><td>in-ground adjustable goal, anchored</td></tr>
+              <tr><td><span class="swatch b4"></span>Striping &amp; hardware</td><td>$1,000</td><td>game lines, edge ramps, plaque</td></tr>
+              <tr><td><span class="swatch b5"></span>Logistics &amp; permits</td><td>$1,500</td><td>freight, fees, build-day insurance</td></tr>
+              <tr><td><span class="swatch b6"></span>Contingency</td><td>$3,500</td><td>&asymp;12% buffer</td></tr>
+              <tr class="total"><td>Total</td><td>$30,000</td><td>one finished, community-owned court</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p class="fine">All figures on this page are planning estimates, pending contractor quotes and a chosen tile supplier. Layer depths and the final ground section are set by the contractor for local soil and frost conditions. Parcel geometry is drawn illustratively from county acreage figures, pending survey.</p>
+      <p class="fine">Rebound &middot; 2026 &middot; <a href="../site/index.html">back to the main page</a></p>
+    </div>
+  </footer>
+
+</main>
+
+</body></html>

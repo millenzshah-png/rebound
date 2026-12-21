@@ -1,0 +1,288 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}</style></head><body>
+<title>Rebound Opening</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&display=swap">
+
+<style>
+/* Deliberately single-theme: a 2-second title beat on black, either host theme. */
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#050708;overflow:hidden;height:100vh}
+#c{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
+#hint{
+  position:fixed;left:50%;bottom:16px;transform:translateX(-50%);
+  font:10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.22em;text-transform:uppercase;color:#4A5157;
+  opacity:0;transition:opacity .8s ease;pointer-events:none;
+}
+#hint.on{opacity:1}
+</style>
+
+<canvas id="c" aria-label="Two-second animation: scattered dots fly together into a shaded, slowly turning basketball with true seams, while more dots spell REBOUND beneath it."></canvas>
+<div id="hint">click to replay</div>
+
+<script>
+(function(){
+"use strict";
+
+var RM=false;
+try{ RM=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+
+var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+var hint=document.getElementById("hint");
+var W=0,H=0,R=0,CX=0,CY=0,TY=0;
+var ballDots=[],seamDots=[],textDots=[],start=0,hintOn=false;
+
+function clamp01(t){ return t<0?0:(t>1?1:t); }
+function sstep(a,b,x){ var t=clamp01((x-a)/(b-a)); return t*t*(3-2*t); }
+function outBack(t){ t=clamp01(t); var c1=1.25,c3=c1+1;
+  return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+function lerp(a,b,p){ return a+(b-a)*p; }
+
+/* ── shading ramps ───────────────────────────────────────── */
+function ramp(from,to,n){
+  var out=[],i;
+  for(i=0;i<n;i++){
+    var p=i/(n-1);
+    out.push("rgb("+
+      Math.round(lerp(from[0],to[0],p))+","+
+      Math.round(lerp(from[1],to[1],p))+","+
+      Math.round(lerp(from[2],to[2],p))+")");
+  }
+  return out;
+}
+var PANEL=ramp([74,32,10],[236,143,62],14);    // leather, dark -> lit
+var CHANNEL=ramp([56,25,8],[176,102,42],14);   // dip beside each seam
+var SEAM=ramp([30,17,8],[88,48,17],14);        // the seam groove itself
+var HILITE="rgb(249,204,146)";
+
+var LX=-0.45,LY=-0.58,LZ=0.68;
+(function(){ var l=Math.sqrt(LX*LX+LY*LY+LZ*LZ); LX/=l; LY/=l; LZ/=l; })();
+
+/* ── sphere lattice with true basketball seam geometry ──────
+   A real 8-panel ball: the equator, one straight meridian, and
+   two curved seams — meridian great circles at ±55° longitude,
+   which from the front project as the classic "( )" arcs that
+   meet the vertical seam at the poles. Each seam also gets a
+   darker "channel" band beside it, like the moulded groove. */
+var SPH=[],SEAMS=[];
+(function(){
+  var s55=Math.sin(55*Math.PI/180),c55=Math.cos(55*Math.PI/180);
+  function seamDist(x,y,z){
+    return Math.min(
+      Math.abs(y),                 // equator
+      Math.abs(x),                 // straight meridian
+      Math.abs(x*c55-z*s55),       // curved seam, +55 deg
+      Math.abs(x*c55+z*s55)        // curved seam, -55 deg
+    );
+  }
+  /* panel dots: the lattice, with a groove gap carved out around every seam */
+  var N=1150,ga=Math.PI*(3-Math.sqrt(5)),i;
+  for(i=0;i<N;i++){
+    var y=1-(i/(N-1))*2;
+    var rad=Math.sqrt(Math.max(0,1-y*y));
+    var th=ga*i;
+    var x=Math.cos(th)*rad,z=Math.sin(th)*rad;
+    if(seamDist(x,y,z)<0.055) continue;
+    SPH.push({x:x,y:y,z:z});
+  }
+  /* seam dots: dense, evenly spaced chains ALONG each seam circle,
+     so every seam renders as a continuous defined line */
+  var M=170,k;
+  for(k=0;k<M;k++){
+    var f=(k/M)*Math.PI*2,cf=Math.cos(f),sf=Math.sin(f);
+    SEAMS.push({x:cf,y:0,z:sf});               // equator
+    SEAMS.push({x:0,y:cf,z:sf});               // straight meridian
+    SEAMS.push({x:sf*s55,y:cf,z:sf*c55});      // +55 deg
+    SEAMS.push({x:-sf*s55,y:cf,z:sf*c55});     // -55 deg
+  }
+})();
+
+var TILT=-0.21,cosT=Math.cos(TILT),sinT=Math.sin(TILT);
+function spin(t){ return 0.16+0.24*t; }
+function view(p,th){
+  var c=Math.cos(th),s=Math.sin(th);
+  var x=p.x*c+p.z*s,z=-p.x*s+p.z*c,y=p.y;
+  return {x:x,y:y*cosT-z*sinT,z:y*sinT+z*cosT};
+}
+
+/* ── REBOUND, sampled from rendered type ─────────────────── */
+function sampleText(){
+  var off=document.createElement("canvas");
+  off.width=820; off.height=170;
+  var o=off.getContext("2d");
+  o.font="900 96px Archivo,'Helvetica Neue',Arial,sans-serif";
+  o.textAlign="center"; o.textBaseline="middle";
+  o.fillStyle="#fff";
+  o.fillText("REBOUND",410,88);
+  var img=o.getImageData(0,0,820,170).data;
+  var pts=[],x,y;
+  for(y=0;y<170;y+=6){
+    for(x=0;x<820;x+=6){
+      if(img[(y*820+x)*4+3]>110){
+        pts.push([(x-410)/820,(y-88)/170]);
+      }
+    }
+  }
+  return pts;
+}
+
+function scatter(){
+  var a=Math.random()*Math.PI*2,d=Math.max(W,H)*(0.25+Math.random()*0.65);
+  return [CX+Math.cos(a)*d+(Math.random()-0.5)*W*0.3,
+          CY+Math.sin(a)*d+(Math.random()-0.5)*H*0.3];
+}
+
+function build(){
+  ballDots=SPH.map(function(p){
+    var s=scatter();
+    return {p:p,x0:s[0],y0:s[1],
+      delay:Math.random()*0.35,dur:0.9+Math.random()*0.55,
+      r:(1.1+Math.random()*1.1)*(R/170),ph:Math.random()*Math.PI*2};
+  });
+  seamDots=SEAMS.map(function(p){
+    var s=scatter();
+    return {p:p,x0:s[0],y0:s[1],
+      delay:Math.random()*0.35,dur:0.9+Math.random()*0.55,
+      r:(1.55+Math.random()*0.4)*(R/170),ph:Math.random()*Math.PI*2};
+  });
+  var TW=R*3.5, TH=170*(TW/820);
+  textDots=sampleText().map(function(p){
+    var s=scatter();
+    return {
+      tx:CX+p[0]*TW+(Math.random()-0.5)*1.6,
+      ty:TY+p[1]*TH+(Math.random()-0.5)*1.6,
+      x0:s[0],y0:s[1],
+      delay:0.45+Math.random()*0.4,dur:0.85+Math.random()*0.5,
+      r:(0.95+Math.random()*0.85)*(R/170),
+      c:Math.random()<0.12?"#E0812F":"#F0EFE9",
+      ph:Math.random()*Math.PI*2};
+  });
+}
+
+function resize(){
+  W=window.innerWidth; H=window.innerHeight;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  R=Math.min(W,H)*0.24;
+  CX=W/2; CY=H/2-R*0.38; TY=CY+R*1.88;
+  build();
+  if(RM) draw(2.6);
+}
+
+function draw(t){
+  ctx.clearRect(0,0,W,H);
+  var form=sstep(0.7,1.9,t);
+
+  if(form>0){
+    var g=ctx.createRadialGradient(CX,CY,0,CX,CY,R*2.4);
+    g.addColorStop(0,"rgba(224,129,47,"+(0.13*form).toFixed(3)+")");
+    g.addColorStop(1,"rgba(224,129,47,0)");
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+
+    ctx.save();
+    ctx.globalAlpha=0.35*form;
+    ctx.translate(CX,CY+R*1.30); ctx.scale(1,0.2);
+    var sg=ctx.createRadialGradient(0,0,0,0,0,R*0.85);
+    sg.addColorStop(0,"rgba(0,0,0,0.85)");
+    sg.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle=sg;
+    ctx.beginPath(); ctx.arc(0,0,R*0.85,0,7); ctx.fill();
+    ctx.restore();
+  }
+
+  var th=spin(t),i;
+
+  /* the ball */
+  for(i=0;i<ballDots.length;i++){
+    var d=ballDots[i],v=view(d.p,th);
+    var vis=sstep(-0.03,0.07,v.z);
+    if(vis<=0.01) continue;
+    var tx=CX+R*v.x,ty=CY+R*v.y;
+    var p=clamp01((t-d.delay)/d.dur);
+    var e=outBack(p);
+    var x=lerp(d.x0,tx,e),y=lerp(d.y0,ty,e);
+    if(p>=1&&!RM){ x+=Math.sin(t*2.2+d.ph)*0.35; y+=Math.cos(t*2.0+d.ph)*0.35; }
+
+    var lam=Math.max(0,v.x*LX+v.y*LY+v.z*LZ);
+    var col=lam>0.93?HILITE:PANEL[Math.min(13,(lam*14)|0)];
+
+    if(p<1){ ctx.globalAlpha=(0.35+0.65*p)*vis; ctx.fillStyle=p>0.8?col:"#E0812F"; }
+    else   { ctx.globalAlpha=vis; ctx.fillStyle=col; }
+    ctx.beginPath();
+    ctx.arc(x,y,d.r*(0.8+0.4*(v.z+1)/2),0,7);
+    ctx.fill();
+  }
+
+  /* the seams: drawn on top, as continuous defined lines */
+  for(i=0;i<seamDots.length;i++){
+    var sd=seamDots[i],sv=view(sd.p,th);
+    var svis=sstep(-0.03,0.07,sv.z);
+    if(svis<=0.01) continue;
+    var stx=CX+R*sv.x,sty=CY+R*sv.y;
+    var sp=clamp01((t-sd.delay)/sd.dur);
+    var se=outBack(sp);
+    var sx=lerp(sd.x0,stx,se),sy2=lerp(sd.y0,sty,se);
+    if(sp>=1&&!RM){ sx+=Math.sin(t*2.2+sd.ph)*0.15; sy2+=Math.cos(t*2.0+sd.ph)*0.15; }
+
+    var slam=Math.max(0,sv.x*LX+sv.y*LY+sv.z*LZ);
+    /* floor the shading so the seam stays visible on the dark side */
+    var scol=SEAM[Math.min(13,((0.3+slam*0.7)*13)|0)];
+    if(sp<1){ ctx.globalAlpha=(0.35+0.65*sp)*svis; ctx.fillStyle=sp>0.8?scol:"#8A4713"; }
+    else    { ctx.globalAlpha=svis; ctx.fillStyle=scol; }
+    ctx.beginPath();
+    ctx.arc(sx,sy2,sd.r*(0.8+0.4*(sv.z+1)/2),0,7);
+    ctx.fill();
+  }
+
+  /* the word */
+  for(i=0;i<textDots.length;i++){
+    var td=textDots[i];
+    var tp=clamp01((t-td.delay)/td.dur);
+    if(tp<=0) continue;
+    var te=outBack(tp);
+    var wx=lerp(td.x0,td.tx,te),wy=lerp(td.y0,td.ty,te);
+    if(tp>=1&&!RM){ wx+=Math.sin(t*2.1+td.ph)*0.3; wy+=Math.cos(t*1.9+td.ph)*0.3; }
+    ctx.globalAlpha=0.3+0.7*tp;
+    ctx.fillStyle=td.c;
+    ctx.beginPath();
+    ctx.arc(wx,wy,td.r,0,7);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function frame(now){
+  var t=(now-start)/1000;
+  draw(t);
+  if(t>2.3&&!hintOn){ hint.classList.add("on"); hintOn=true; }
+  requestAnimationFrame(frame);
+}
+
+function replay(){
+  if(RM) return;
+  build();
+  start=performance.now();
+  hintOn=false; hint.classList.remove("on");
+}
+cv.addEventListener("click",replay);
+window.addEventListener("keydown",function(e){ if(e.key===" "||e.key==="Enter") replay(); });
+window.addEventListener("resize",resize,{passive:true});
+
+resize();
+/* resample the word once the real font is in */
+if(document.fonts&&document.fonts.ready){
+  document.fonts.ready.then(function(){ build(); if(RM) draw(2.6); });
+}
+if(RM){
+  draw(2.6);
+}else{
+  start=performance.now();
+  requestAnimationFrame(frame);
+}
+})();
+</script>
+
+</body></html>
